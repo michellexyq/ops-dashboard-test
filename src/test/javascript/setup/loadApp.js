@@ -26,6 +26,7 @@ const REGISTERED_IDS = [
   'preset-7',
   'preset-30',
   'preset-90',
+  'theme-toggle',
   'status-line',
   'kpis',
   'kpi-on-time',
@@ -166,6 +167,12 @@ async function loadApp(overrides) {
 
   const api = createFakeApi(overrides);
   global.fetch = api.fetchImpl;
+
+  // Each load starts like a first visit unless the test saved a theme on purpose.
+  if (!overrides || !overrides.keepStorage) {
+    window.localStorage.clear();
+  }
+  document.documentElement.removeAttribute('data-theme');
 
   jest.resetModules();
   const mod = require(APP_PATH);

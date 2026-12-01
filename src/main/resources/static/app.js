@@ -102,6 +102,43 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  // ---------- Theme (TODO-231) ----------
+
+  var THEME_KEY = 'ops-theme';
+  // Dark unless the user picked light. The OS light/dark setting is deliberately ignored (AC-4).
+  var DEFAULT_THEME = 'dark';
+
+  /** The saved theme, or the default when nothing valid is saved or storage is unavailable. */
+  function readTheme(storage) {
+    try {
+      var saved = storage && storage.getItem(THEME_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : DEFAULT_THEME;
+    } catch (e) {
+      return DEFAULT_THEME;
+    }
+  }
+
+  function saveTheme(storage, theme) {
+    try {
+      if (storage) {
+        storage.setItem(THEME_KEY, theme);
+      }
+    } catch (e) {
+      // Private mode or blocked storage: the theme still applies, it just isn't remembered.
+    }
+  }
+
+  /** Sets data-theme on <html> and labels the toggle with the theme a click will give. */
+  function applyTheme(document, theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    var button = document.getElementById('theme-toggle');
+    if (button) {
+      var next = theme === 'dark' ? 'light' : 'dark';
+      button.textContent = next === 'light' ? 'Light theme' : 'Dark theme';
+      button.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    }
+  }
+
   // ---------- App ----------
 
   function initApp(document, fetchImpl) {
@@ -345,6 +382,23 @@
       });
     });
 
+    var storage = null;
+    try {
+      storage = document.defaultView && document.defaultView.localStorage;
+    } catch (e) {
+      storage = null;
+    }
+    applyTheme(document, readTheme(storage));
+    var themeToggle = document.getElementById('theme-toggle');
+    if (themeToggle) {
+      themeToggle.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme');
+        var next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(document, next);
+        saveTheme(storage, next);
+      });
+    }
+
     var ready = api.health().then(function (health) {
       state.today = health.today;
       var range = applyPreset(DEFAULT_PRESET_DAYS, state.today);
@@ -372,7 +426,10 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    readTheme: readTheme,
+    applyTheme: applyTheme,
+    THEME_KEY: THEME_KEY
   };
 
   if (typeof module !== 'undefined') {
